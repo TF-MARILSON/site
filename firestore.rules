@@ -1,0 +1,1448 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Hardened Global Helpers
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'marilsonfelix200@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isUploader() {
+      return isVerifiedUser() && (
+        isAdmin() ||
+        exists(/databases/$(database)/documents/uploaders/$(request.auth.uid))
+      );
+    }
+
+    function isModerator() {
+      return isVerifiedUser() && (
+        isAdmin() ||
+        exists(/databases/$(database)/documents/moderators/$(request.auth.uid))
+      );
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https?://[^\\s]+$') ||
+        (val.matches('^/src/assets/[a-zA-Z0-9._\\-/]+$') && !val.matches('.*\\.\\..*')) ||
+        val.matches('^idb://[a-zA-Z0-9_\\-]+$')
+      );
+    }
+
+    function streakReward(day) {
+      return day == 1 ? 5
+        : day == 2 ? 10
+        : day == 3 ? 15
+        : day == 4 ? 20
+        : day == 5 ? 25
+        : day == 6 ? 35
+        : day == 7 ? 50
+        : 0;
+    }
+
+    function shopItemPrice(itemId) {
+      return {
+        // Frames (26)
+        'frame-amber': 65,
+        'frame-gold': 75,
+        'frame-lime': 75,
+        'frame-emerald': 85,
+        'frame-sakura': 105,
+        'frame-ocean': 110,
+        'frame-neon': 120,
+        'frame-ice': 125,
+        'frame-prism': 130,
+        'frame-sunset': 135,
+        'frame-royal': 145,
+        'frame-crimson': 180,
+        'frame-fire': 190,
+        'frame-ghost': 195,
+        'frame-void': 205,
+        'frame-cyberpunk': 210,
+        'frame-toxic': 215,
+        'frame-plasma': 225,
+        'frame-dragon': 230,
+        'frame-blood': 240,
+        'frame-galaxy': 260,
+        'frame-thunder': 300,
+        'frame-sharingan': 310,
+        'frame-aurora': 330,
+        'frame-gojo': 420,
+        'frame-sukuna': 420,
+        // Banners (3)
+        'banner-gojo': 480,
+        'banner-sukuna': 500,
+        'banner-gojo-hollow': 540,
+        // Titles (35)
+        'title-spike': 85,
+        'title-frieren': 110,
+        'title-hunter': 115,
+        'title-demon': 120,
+        'title-fma': 125,
+        'title-deku': 130,
+        'title-vinland': 130,
+        'title-aot': 135,
+        'title-saitama': 140,
+        'title-chainsaw': 145,
+        'title-deathnote': 145,
+        'title-bleach': 150,
+        'title-naruto': 185,
+        'title-eva': 190,
+        'title-kaneki': 195,
+        'title-codegeass': 195,
+        'title-mob': 200,
+        'title-tokyoghoul': 205,
+        'title-alucard': 210,
+        'title-levi': 210,
+        'title-cyberpunk': 215,
+        'title-tanjiro': 220,
+        'title-jjk': 225,
+        'title-killua': 230,
+        'title-berserk': 235,
+        'title-onepiece': 290,
+        'title-aizen': 300,
+        'title-dragonball': 305,
+        'title-itachi': 310,
+        'title-solo': 315,
+        'title-sung': 320,
+        'title-luffy': 360,
+        'title-gojo': 390,
+        'title-sukuna': 390,
+        'title-gojo-blue': 420
+      }.get(itemId, 0);
+    }
+
+    function isValidGenre(genre) {
+      return genre in ['Ação', 'Fantasia', 'Sci-Fi', 'Aventura', 'Drama', 'Comédia'];
+    }
+
+    function isValidAnimeType(t) {
+      return t in ['Legendado', 'Dublado', 'Dub/Leg'];
+    }
+
+    function isValidAnimeStatus(s) {
+      return s in ['Em Exibição', 'Completo', 'Em Breve'];
+    }
+
+    function isValidRequestStatus(s) {
+      return s in ['pendente', 'em_breve', 'adicionado'];
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function equippedOwned(slot, owned) {
+      return slot == '' || slot in owned;
+    }
+
+    function isWholeNumber(val) {
+      return val is int || (val is float && math.floor(val) == val);
+    }
+
+    function isValidMonthKey(key) {
+      return key is string && key.size() == 7 && key.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function serverMonthKey() {
+      return string(request.time.year()) + '-' + (request.time.month() < 10 ? '0' : '') + string(request.time.month());
+    }
+
+    function isRankingVisible(userData) {
+      return !('hideFromRanking' in userData) || userData.hideFromRanking == false;
+    }
+
+    function validRankingIdentityForUser(entry, userData) {
+      return !('anonymousInRanking' in userData && userData.anonymousInRanking == true) || (
+        ('anonymous' in entry) &&
+        entry.anonymous == true &&
+        entry.displayName == 'Usuário Anônimo' &&
+        entry.publicCode == 'ANON' &&
+        entry.avatarUrl == '' &&
+        entry.equippedFrame == '' &&
+        entry.equippedTitle == ''
+      );
+    }
+
+    function validMonthlyPointsUpdate(delta) {
+      return ('monthlyPointsMonth' in incoming()) &&
+        ('monthlyPoints' in incoming()) &&
+        incoming().monthlyPointsMonth == serverMonthKey() &&
+        incoming().monthlyPoints is int && (
+          (
+            (!('monthlyPointsMonth' in existing()) || existing().monthlyPointsMonth != serverMonthKey()) &&
+            incoming().monthlyPoints == delta
+          ) || (
+            ('monthlyPointsMonth' in existing()) &&
+            existing().monthlyPointsMonth == serverMonthKey() &&
+            ('monthlyPoints' in existing()) &&
+            existing().monthlyPoints is int &&
+            incoming().monthlyPoints == existing().monthlyPoints + delta
+          )
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUploaderRole(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'publicCode', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'publicCode', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isStringBounded(data.displayName, 1, 40) &&
+        isStringBounded(data.publicCode, 4, 24) &&
+        data.publicCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidId(data.grantedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'publicCode', 'color', 'avatarUrl', 'bio',
+          'points', 'ownedItems', 'equippedFrame', 'equippedBanner', 'equippedTitle',
+          'favorites', 'watchLater', 'streakCount', 'lastCheckinDate',
+          'lastWatchRewardAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'publicCode', 'color', 'avatarUrl', 'bio',
+          'points', 'ownedItems', 'equippedFrame', 'equippedBanner', 'equippedTitle',
+          'favorites', 'watchLater', 'blockedUids', 'streakCount', 'lastCheckinDate',
+          'lastCheckinAt', 'lastWatchRewardAt', 'adRewardsDate', 'adRewardsCount',
+          'lastAdRewardAt', 'adWindowStartedAt', 'hideFromRanking', 'anonymousInRanking',
+          'monthlyPointsMonth', 'monthlyPoints', 'watchedCount', 'lastWatchedAnimeId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isStringBounded(data.email, 3, 160) &&
+        isStringBounded(data.displayName, 1, 40) &&
+        isStringBounded(data.publicCode, 4, 24) &&
+        data.publicCode.matches('^[A-Z0-9\\-]+$') &&
+        isStringBounded(data.color, 4, 16) &&
+        isOptionalUrlOrEmpty(data.avatarUrl, 600) &&
+        isStringBounded(data.bio, 0, 140) &&
+        isWholeNumber(data.points) && data.points >= 0 && data.points <= 10000000 &&
+        isValidBoundedStringList(data.ownedItems, 100) &&
+        isStringBounded(data.equippedFrame, 0, 40) &&
+        isStringBounded(data.equippedBanner, 0, 40) &&
+        isStringBounded(data.equippedTitle, 0, 40) &&
+        isValidBoundedStringList(data.favorites, 100) &&
+        isValidBoundedStringList(data.watchLater, 100) &&
+        (!('blockedUids' in data) || isValidBoundedStringList(data.blockedUids, 100)) &&
+        isWholeNumber(data.streakCount) && data.streakCount >= 0 && data.streakCount <= 365 &&
+        isStringBounded(data.lastCheckinDate, 0, 12) &&
+        (!('lastCheckinAt' in data) || data.lastCheckinAt is timestamp) &&
+        data.lastWatchRewardAt is timestamp &&
+        (!('adRewardsDate' in data) || isStringBounded(data.adRewardsDate, 0, 12)) &&
+        (!('adRewardsCount' in data) || (isWholeNumber(data.adRewardsCount) && data.adRewardsCount >= 0 && data.adRewardsCount <= 5)) &&
+        (!('lastAdRewardAt' in data) || data.lastAdRewardAt is timestamp) &&
+        (!('adWindowStartedAt' in data) || data.adWindowStartedAt is timestamp) &&
+        (!('hideFromRanking' in data) || data.hideFromRanking is bool) &&
+        (!('anonymousInRanking' in data) || data.anonymousInRanking is bool) &&
+        (!('monthlyPointsMonth' in data) || isValidMonthKey(data.monthlyPointsMonth)) &&
+        (!('monthlyPoints' in data) || (isWholeNumber(data.monthlyPoints) && data.monthlyPoints >= 0 && data.monthlyPoints <= 10000000)) &&
+        (!('watchedCount' in data) || (isWholeNumber(data.watchedCount) && data.watchedCount >= 0 && data.watchedCount <= 50000)) &&
+        (!('lastWatchedAnimeId' in data) || isValidId(data.lastWatchedAnimeId)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRewardSummary(data) {
+      return data.keys().hasAll(['uid', 'bonusPoints', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'bonusPoints', 'streakCount', 'lastCheckinDate', 'lastCheckinAt',
+          'adRewardsDate', 'adRewardsCount', 'lastAdRewardAt', 'lastWatchRewardAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.bonusPoints is int && data.bonusPoints >= 0 && data.bonusPoints <= 10000000 &&
+        (!('streakCount' in data) || (data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 7)) &&
+        (!('lastCheckinDate' in data) || isStringBounded(data.lastCheckinDate, 0, 12)) &&
+        (!('lastCheckinAt' in data) || data.lastCheckinAt is timestamp) &&
+        (!('adRewardsDate' in data) || isStringBounded(data.adRewardsDate, 0, 12)) &&
+        (!('adRewardsCount' in data) || (data.adRewardsCount is int && data.adRewardsCount >= 0 && data.adRewardsCount <= 5)) &&
+        (!('lastAdRewardAt' in data) || data.lastAdRewardAt is timestamp) &&
+        (!('lastWatchRewardAt' in data) || data.lastWatchRewardAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidYmd(s) {
+      return s is string && s.size() == 10 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function rewardUserExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function rewardUserData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'id', 'reporterUid', 'reporterName', 'targetType', 'targetId',
+          'targetUid', 'contextId', 'reason', 'details', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'reporterUid', 'reporterName', 'targetType', 'targetId',
+          'targetUid', 'contextId', 'reason', 'details', 'excerpt', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.reporterUid) &&
+        isStringBounded(data.reporterName, 1, 40) &&
+        data.targetType in ['comment', 'user', 'message'] &&
+        isStringBounded(data.targetId, 1, 128) &&
+        isStringBounded(data.targetUid, 0, 128) &&
+        isStringBounded(data.contextId, 0, 128) &&
+        isStringBounded(data.reason, 1, 80) &&
+        isStringBounded(data.details, 0, 300) &&
+        (!('excerpt' in data) || isStringBounded(data.excerpt, 0, 500)) &&
+        data.status in ['open', 'resolved', 'dismissed'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAnimeStats(data) {
+      return data.keys().hasAll(['animeId', 'views', 'updatedAt']) &&
+        data.keys().hasOnly(['animeId', 'views', 'updatedAt']) &&
+        isValidId(data.animeId) &&
+        data.views is int && data.views >= 1 && data.views <= 100000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLatestEpisode(data) {
+      return data.keys().hasAll([
+          'id', 'animeId', 'animeTitle', 'animeCoverUrl', 'animeBannerUrl',
+          'animeGenre', 'animeType', 'number', 'title', 'durationLabel', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'animeId', 'animeTitle', 'animeCoverUrl', 'animeBannerUrl',
+          'animeGenre', 'animeType', 'number', 'title', 'durationLabel', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.animeId) &&
+        isStringBounded(data.animeTitle, 1, 120) &&
+        isOptionalUrlOrEmpty(data.animeCoverUrl, 600) &&
+        isOptionalUrlOrEmpty(data.animeBannerUrl, 600) &&
+        isValidGenre(data.animeGenre) &&
+        isValidAnimeType(data.animeType) &&
+        data.number is int && data.number >= 1 && data.number <= 5000 &&
+        isStringBounded(data.title, 1, 120) &&
+        isStringBounded(data.durationLabel, 0, 20) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'displayNameLower', 'publicCode', 'color',
+          'avatarUrl', 'bio', 'equippedFrame', 'equippedBanner', 'equippedTitle',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'displayNameLower', 'publicCode', 'color',
+          'avatarUrl', 'bio', 'equippedFrame', 'equippedBanner', 'equippedTitle',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isStringBounded(data.displayName, 1, 40) &&
+        isStringBounded(data.displayNameLower, 1, 40) &&
+        isStringBounded(data.publicCode, 4, 24) &&
+        data.publicCode.matches('^[A-Z0-9\\-]+$') &&
+        isStringBounded(data.color, 4, 16) &&
+        isOptionalUrlOrEmpty(data.avatarUrl, 600) &&
+        isStringBounded(data.bio, 0, 140) &&
+        isStringBounded(data.equippedFrame, 0, 40) &&
+        isStringBounded(data.equippedBanner, 0, 40) &&
+        isStringBounded(data.equippedTitle, 0, 40) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFriendship(data) {
+      return data.keys().hasAll([
+          'id', 'users', 'requesterUid', 'recipientUid', 'status',
+          'lastMessageText', 'lastMessageSenderUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'users', 'requesterUid', 'recipientUid', 'status',
+          'lastMessageText', 'lastMessageSenderUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.users is list &&
+        data.users.size() == 2 &&
+        isValidId(data.users[0]) &&
+        isValidId(data.users[1]) &&
+        data.users[0] < data.users[1] &&
+        isValidId(data.requesterUid) &&
+        isValidId(data.recipientUid) &&
+        data.requesterUid != data.recipientUid &&
+        data.status in ['pending', 'accepted'] &&
+        isStringBounded(data.lastMessageText, 0, 200) &&
+        isStringBounded(data.lastMessageSenderUid, 0, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFriendMessage(data) {
+      return data.keys().hasAll(['id', 'friendshipId', 'senderUid', 'text', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'friendshipId', 'senderUid', 'text',
+          'animeId', 'animeTitle', 'animeCoverUrl', 'animeGenre', 'animeType',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.friendshipId) &&
+        isValidId(data.senderUid) &&
+        isStringBounded(data.text, 1, 500) &&
+        (
+          !data.keys().hasAny(['animeId', 'animeTitle', 'animeCoverUrl', 'animeGenre', 'animeType']) ||
+          (
+            data.keys().hasAll(['animeId', 'animeTitle', 'animeCoverUrl', 'animeGenre', 'animeType']) &&
+            isValidId(data.animeId) &&
+            isStringBounded(data.animeTitle, 1, 120) &&
+            isOptionalUrlOrEmpty(data.animeCoverUrl, 600) &&
+            isValidGenre(data.animeGenre) &&
+            isValidAnimeType(data.animeType)
+          )
+        ) &&
+        data.createdAt is timestamp;
+    }
+
+    function isAcceptedFriend(friendshipId) {
+      return exists(/databases/$(database)/documents/friendships/$(friendshipId)) &&
+        get(/databases/$(database)/documents/friendships/$(friendshipId)).data.status == 'accepted' &&
+        request.auth.uid in get(/databases/$(database)/documents/friendships/$(friendshipId)).data.users;
+    }
+
+    function isValidWatchHistoryEntry(data) {
+      return data.keys().hasAll([
+          'animeId', 'animeTitle', 'coverUrl', 'episodeId', 'episodeTitle',
+          'episodeNumber', 'progressSeconds', 'durationSeconds', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'animeId', 'animeTitle', 'coverUrl', 'episodeId', 'episodeTitle',
+          'episodeNumber', 'progressSeconds', 'durationSeconds', 'watchedSeconds', 'updatedAt'
+        ]) &&
+        isValidId(data.animeId) &&
+        isStringBounded(data.animeTitle, 1, 120) &&
+        isOptionalUrlOrEmpty(data.coverUrl, 600) &&
+        isValidId(data.episodeId) &&
+        isStringBounded(data.episodeTitle, 1, 120) &&
+        data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 5000 &&
+        data.progressSeconds is number && data.progressSeconds >= 0 && data.progressSeconds <= 86400 &&
+        data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        (!('watchedSeconds' in data) || (data.watchedSeconds is number && data.watchedSeconds >= 0 && data.watchedSeconds <= 864000)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWatchedAnimeEntry(data) {
+      return data.keys().hasAll(['animeId', 'watchedSeconds', 'countedAt']) &&
+        data.keys().hasOnly(['animeId', 'watchedSeconds', 'countedAt']) &&
+        isValidId(data.animeId) &&
+        data.watchedSeconds is int && data.watchedSeconds >= 1200 && data.watchedSeconds <= 864000 &&
+        data.countedAt is timestamp;
+    }
+
+    function isValidMonthlyRankingEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'monthKey', 'displayName', 'publicCode', 'color', 'avatarUrl',
+          'equippedFrame', 'equippedTitle', 'points', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'monthKey', 'displayName', 'publicCode', 'color', 'avatarUrl',
+          'equippedFrame', 'equippedTitle', 'points', 'anonymous', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isValidMonthKey(data.monthKey) &&
+        isStringBounded(data.displayName, 1, 40) &&
+        isStringBounded(data.publicCode, 4, 24) &&
+        data.publicCode.matches('^[A-Z0-9\\-]+$') &&
+        isStringBounded(data.color, 4, 16) &&
+        isOptionalUrlOrEmpty(data.avatarUrl, 600) &&
+        isStringBounded(data.equippedFrame, 0, 40) &&
+        isStringBounded(data.equippedTitle, 0, 40) &&
+        data.points is int && data.points >= 1 && data.points <= 10000000 &&
+        (!('anonymous' in data) || data.anonymous is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWatchedRankingEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'publicCode', 'color', 'avatarUrl',
+          'equippedFrame', 'equippedTitle', 'watchedCount', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'publicCode', 'color', 'avatarUrl',
+          'equippedFrame', 'equippedTitle', 'watchedCount', 'anonymous', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isStringBounded(data.displayName, 1, 40) &&
+        isStringBounded(data.publicCode, 4, 24) &&
+        data.publicCode.matches('^[A-Z0-9\\-]+$') &&
+        isStringBounded(data.color, 4, 16) &&
+        isOptionalUrlOrEmpty(data.avatarUrl, 600) &&
+        isStringBounded(data.equippedFrame, 0, 40) &&
+        isStringBounded(data.equippedTitle, 0, 40) &&
+        data.watchedCount is int && data.watchedCount >= 1 && data.watchedCount <= 50000 &&
+        (!('anonymous' in data) || data.anonymous is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnime(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'genre', 'type', 'year', 'coverUrl', 'bannerUrl',
+          'synopsis', 'status', 'featured', 'episodesCount', 'hasLocalEpisodes',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'genre', 'type', 'year', 'coverUrl', 'bannerUrl',
+          'synopsis', 'status', 'featured', 'episodesCount', 'hasLocalEpisodes',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStringBounded(data.title, 1, 120) &&
+        isValidGenre(data.genre) &&
+        isValidAnimeType(data.type) &&
+        data.year is int && data.year >= 1960 && data.year <= 2035 &&
+        isOptionalUrlOrEmpty(data.coverUrl, 600) &&
+        isOptionalUrlOrEmpty(data.bannerUrl, 600) &&
+        isStringBounded(data.synopsis, 0, 1200) &&
+        isValidAnimeStatus(data.status) &&
+        data.featured is bool &&
+        data.episodesCount is int && data.episodesCount >= 0 && data.episodesCount <= 2000 &&
+        data.hasLocalEpisodes is bool &&
+        isValidId(data.createdByUid) &&
+        isStringBounded(data.createdByName, 1, 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEpisode(data) {
+      return data.keys().hasAll([
+          'id', 'animeId', 'number', 'title', 'url', 'isLocal', 'durationLabel',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'animeId', 'number', 'title', 'url', 'isLocal', 'durationLabel',
+          'audio', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.animeId) &&
+        data.number is int && data.number >= 1 && data.number <= 5000 &&
+        isStringBounded(data.title, 1, 120) &&
+        isStringBounded(data.url, 1, 1000) &&
+        (data.url.matches('^https?://.+') || data.url.matches('^idb://[a-zA-Z0-9_\\-]+$')) &&
+        data.isLocal is bool &&
+        isStringBounded(data.durationLabel, 0, 20) &&
+        (!('audio' in data) || data.audio in ['Legendado', 'Dublado']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll([
+          'id', 'animeId', 'authorUid', 'authorName', 'authorColor',
+          'authorAvatarUrl', 'authorTitleLabel', 'authorTitleCss',
+          'text', 'spoiler', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'animeId', 'authorUid', 'authorName', 'authorColor',
+          'authorAvatarUrl', 'authorTitleLabel', 'authorTitleCss',
+          'text', 'spoiler', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.animeId) &&
+        isValidId(data.authorUid) &&
+        isStringBounded(data.authorName, 1, 40) &&
+        isStringBounded(data.authorColor, 4, 16) &&
+        isOptionalUrlOrEmpty(data.authorAvatarUrl, 600) &&
+        isStringBounded(data.authorTitleLabel, 0, 40) &&
+        isStringBounded(data.authorTitleCss, 0, 40) &&
+        isStringBounded(data.text, 1, 400) &&
+        data.spoiler is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll(['animeId', 'userId', 'value', 'updatedAt']) &&
+        data.keys().hasOnly(['animeId', 'userId', 'value', 'updatedAt']) &&
+        isValidId(data.animeId) &&
+        isValidId(data.userId) &&
+        data.value is int && data.value >= 1 && data.value <= 5 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTop100Request(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'genre', 'requestedByUid', 'requestedByName',
+          'points', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'genre', 'requestedByUid', 'requestedByName',
+          'points', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStringBounded(data.title, 1, 80) &&
+        isValidGenre(data.genre) &&
+        isValidId(data.requestedByUid) &&
+        isStringBounded(data.requestedByName, 1, 40) &&
+        data.points is int && data.points >= 1 && data.points <= 10000000 &&
+        isValidRequestStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{uid}
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminRole(incoming()) && incoming().uid == uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminRole(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ------------------------------------------------------------------
+    // /uploaders/{uid}
+    // ------------------------------------------------------------------
+    match /uploaders/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidUploaderRole(incoming()) && incoming().uid == uid && incoming().grantedBy == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidUploaderRole(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ------------------------------------------------------------------
+    // /moderators/{uid} (Moderation Helpers)
+    // ------------------------------------------------------------------
+    match /moderators/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidUploaderRole(incoming()) && incoming().uid == uid && incoming().grantedBy == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidUploaderRole(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{uid} (Private PII-Isolated Account)
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().points == 0 &&
+        incoming().ownedItems.size() == 0 &&
+        incoming().favorites.size() == 0 &&
+        incoming().watchLater.size() == 0 &&
+        incoming().equippedFrame == '' &&
+        incoming().equippedBanner == '' &&
+        incoming().equippedTitle == '' &&
+        incoming().streakCount == 0 &&
+        incoming().lastCheckinDate == '' &&
+        incoming().lastWatchRewardAt == request.time &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().publicCode == existing().publicCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Admin override (grant / adjust user points)
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['points', 'updatedAt'])) ||
+          // Tier 2: Owner actions
+          (isOwner(uid) && (
+            // Profile edit
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'color', 'avatarUrl', 'updatedAt']) ||
+            // Favorites / Watch Later / Blocked / Ranking privacy
+            incoming().diff(existing()).affectedKeys().hasOnly(['favorites', 'watchLater', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['blockedUids', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['hideFromRanking', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['hideFromRanking', 'anonymousInRanking', 'updatedAt']) ||
+            // Equip owned items only
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['equippedFrame', 'equippedBanner', 'equippedTitle', 'updatedAt']) &&
+              equippedOwned(incoming().equippedFrame, existing().ownedItems) &&
+              equippedOwned(incoming().equippedBanner, existing().ownedItems) &&
+              equippedOwned(incoming().equippedTitle, existing().ownedItems)
+            ) ||
+            // Shop purchase (strictly verifies catalog item ID, exact price, no duplicates)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['points', 'ownedItems', 'equippedFrame', 'equippedBanner', 'equippedTitle', 'updatedAt']) &&
+              incoming().ownedItems.size() == existing().ownedItems.size() + 1 &&
+              incoming().ownedItems.hasAll(existing().ownedItems) &&
+              !(incoming().ownedItems[incoming().ownedItems.size() - 1] in existing().ownedItems) &&
+              shopItemPrice(incoming().ownedItems[incoming().ownedItems.size() - 1]) > 0 &&
+              incoming().points == existing().points - shopItemPrice(incoming().ownedItems[incoming().ownedItems.size() - 1]) &&
+              incoming().points >= 0 &&
+              equippedOwned(incoming().equippedFrame, incoming().ownedItems) &&
+              equippedOwned(incoming().equippedBanner, incoming().ownedItems) &&
+              equippedOwned(incoming().equippedTitle, incoming().ownedItems)
+            ) ||
+            // Spend points (Top 100 request or boost)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['points', 'updatedAt']) &&
+              incoming().points < existing().points &&
+              incoming().points >= 0
+            ) ||
+            // Daily check-in reward (exact streak step + exact reward + strictly newer YYYY-MM-DD + >=20h server cooldown + atomic monthly counter)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['streakCount', 'lastCheckinDate', 'lastCheckinAt', 'points', 'monthlyPointsMonth', 'monthlyPoints', 'updatedAt']) &&
+              incoming().lastCheckinAt == request.time &&
+              (!('lastCheckinAt' in existing()) || request.time >= existing().lastCheckinAt + duration.value(20, 'h')) &&
+              incoming().lastCheckinDate.size() == 10 &&
+              incoming().lastCheckinDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+              incoming().lastCheckinDate > existing().lastCheckinDate &&
+              incoming().streakCount == ((existing().streakCount % 7) + 1) &&
+              incoming().points == existing().points + streakReward(incoming().streakCount) &&
+              validMonthlyPointsUpdate(streakReward(incoming().streakCount))
+            ) ||
+            // Daily check-in reward (classic compatibility — same streak, reward, date & >=20h server cooldown, without monthlyPoints)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['streakCount', 'lastCheckinDate', 'lastCheckinAt', 'points', 'updatedAt']) &&
+              incoming().lastCheckinAt == request.time &&
+              (!('lastCheckinAt' in existing()) || request.time >= existing().lastCheckinAt + duration.value(20, 'h')) &&
+              incoming().lastCheckinDate.size() == 10 &&
+              incoming().lastCheckinDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+              incoming().lastCheckinDate > existing().lastCheckinDate &&
+              incoming().streakCount == ((int(existing().streakCount) % 7) + 1) &&
+              incoming().points == int(existing().points) + streakReward(int(incoming().streakCount))
+            ) ||
+            // Watch time reward (+10 pts every >=15 minutes + atomic monthly counter)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['points', 'lastWatchRewardAt', 'monthlyPointsMonth', 'monthlyPoints', 'updatedAt']) &&
+              incoming().lastWatchRewardAt == request.time &&
+              request.time >= existing().lastWatchRewardAt + duration.value(15, 'm') &&
+              incoming().points == existing().points + 10 &&
+              validMonthlyPointsUpdate(10)
+            ) ||
+            // Watch time reward (classic compatibility — same +10 pts & >=15m server cooldown, without monthlyPoints)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['points', 'lastWatchRewardAt', 'updatedAt']) &&
+              incoming().lastWatchRewardAt == request.time &&
+              request.time >= existing().lastWatchRewardAt + duration.value(15, 'm') &&
+              incoming().points == int(existing().points) + 10
+            ) ||
+            // Rewarded ad (+25 pts, max 5 per 20h server window, >=12s cooldown via server request.time + atomic monthly counter)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['points', 'adRewardsDate', 'adRewardsCount', 'lastAdRewardAt', 'adWindowStartedAt', 'monthlyPointsMonth', 'monthlyPoints', 'updatedAt']) &&
+              incoming().lastAdRewardAt == request.time &&
+              (!('lastAdRewardAt' in existing()) || request.time >= existing().lastAdRewardAt + duration.value(12, 's')) &&
+              incoming().adRewardsDate is string &&
+              incoming().adRewardsDate.size() == 10 &&
+              incoming().adRewardsDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+              incoming().points == existing().points + 25 &&
+              validMonthlyPointsUpdate(25) &&
+              (
+                // First ad ever or starting a new 20h window
+                (
+                  incoming().adRewardsCount == 1 &&
+                  incoming().adWindowStartedAt == request.time &&
+                  (
+                    !('adWindowStartedAt' in existing()) ||
+                    request.time >= existing().adWindowStartedAt + duration.value(20, 'h')
+                  )
+                ) ||
+                // Subsequent ads (2..5) inside the active window
+                (
+                  ('adWindowStartedAt' in existing()) &&
+                  incoming().adWindowStartedAt == existing().adWindowStartedAt &&
+                  ('adRewardsDate' in existing()) &&
+                  existing().adRewardsDate == incoming().adRewardsDate &&
+                  ('adRewardsCount' in existing()) &&
+                  existing().adRewardsCount < 5 &&
+                  incoming().adRewardsCount == existing().adRewardsCount + 1
+                )
+              )
+            ) ||
+            // Rewarded ad (classic compatibility for legacy accounts without adWindowStartedAt — exact +25 pts, max 5/day, >=12s cooldown)
+            (
+              !('adWindowStartedAt' in existing()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['points', 'adRewardsDate', 'adRewardsCount', 'lastAdRewardAt', 'updatedAt']) &&
+              incoming().lastAdRewardAt == request.time &&
+              (!('lastAdRewardAt' in existing()) || request.time >= existing().lastAdRewardAt + duration.value(12, 's')) &&
+              incoming().adRewardsDate is string &&
+              incoming().adRewardsDate.size() == 10 &&
+              incoming().adRewardsDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+              incoming().points == int(existing().points) + 25 &&
+              (
+                (
+                  (!('adRewardsDate' in existing()) || incoming().adRewardsDate > existing().adRewardsDate) &&
+                  incoming().adRewardsCount == 1
+                ) ||
+                (
+                  ('adRewardsDate' in existing()) &&
+                  existing().adRewardsDate == incoming().adRewardsDate &&
+                  ('adRewardsCount' in existing()) &&
+                  int(existing().adRewardsCount) < 5 &&
+                  incoming().adRewardsCount == int(existing().adRewardsCount) + 1
+                )
+              )
+            ) ||
+            // Mark anime as watched (>=20 min) — strictly +1 paired with newly created watched/{animeId} doc
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['watchedCount', 'lastWatchedAnimeId', 'updatedAt']) &&
+              ('watchedCount' in incoming()) &&
+              ('lastWatchedAnimeId' in incoming()) &&
+              incoming().watchedCount == (('watchedCount' in existing() ? existing().watchedCount : 0) + 1) &&
+              exists(/databases/$(database)/documents/animes/$(incoming().lastWatchedAnimeId)) &&
+              !exists(/databases/$(database)/documents/users/$(uid)/watched/$(incoming().lastWatchedAnimeId)) &&
+              getAfter(/databases/$(database)/documents/users/$(uid)/watched/$(incoming().lastWatchedAnimeId)).data.countedAt == request.time &&
+              getAfter(/databases/$(database)/documents/users/$(uid)/watched/$(incoming().lastWatchedAnimeId)).data.watchedSeconds >= 1200
+            )
+          ))
+        );
+
+      allow delete: if isValidId(uid) && (isOwner(uid) || isAdmin());
+
+      // /users/{uid}/history/{animeId}
+      match /history/{animeId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(animeId) && (isOwner(uid) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(uid) || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(uid) && isValidId(animeId) &&
+          isOwner(uid) &&
+          isValidWatchHistoryEntry(incoming()) &&
+          incoming().animeId == animeId &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(uid) && isValidId(animeId) &&
+          isOwner(uid) &&
+          isValidWatchHistoryEntry(incoming()) &&
+          incoming().animeId == existing().animeId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'animeTitle', 'coverUrl', 'episodeId', 'episodeTitle',
+            'episodeNumber', 'progressSeconds', 'durationSeconds', 'watchedSeconds', 'updatedAt'
+          ]);
+        allow delete: if isValidId(uid) && isValidId(animeId) && (isOwner(uid) || isAdmin());
+      }
+
+      // /users/{uid}/watched/{animeId} (Unique >=20m watched qualification)
+      match /watched/{animeId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(animeId) && (isOwner(uid) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(uid) || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(uid) && isValidId(animeId) &&
+          isOwner(uid) &&
+          isValidWatchedAnimeEntry(incoming()) &&
+          incoming().animeId == animeId &&
+          incoming().watchedSeconds >= 1200 &&
+          incoming().countedAt == request.time &&
+          exists(/databases/$(database)/documents/animes/$(animeId));
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(animeId) && (isOwner(uid) || isAdmin());
+      }
+
+      // /users/{uid}/rewards/summary (Dedicated reward ledger decoupled from monolithic users/{uid} updates)
+      match /rewards/{docId} {
+        allow get: if isSignedIn() && isValidId(uid) && docId == 'summary' && (isOwner(uid) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidId(uid) &&
+          docId == 'summary' &&
+          isOwner(uid) &&
+          isValidRewardSummary(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().updatedAt == request.time && (
+            // First check-in reward stored in rewards/summary
+            (
+              incoming().keys().hasAll(['uid', 'bonusPoints', 'streakCount', 'lastCheckinDate', 'lastCheckinAt', 'updatedAt']) &&
+              incoming().keys().hasOnly(['uid', 'bonusPoints', 'streakCount', 'lastCheckinDate', 'lastCheckinAt', 'updatedAt']) &&
+              incoming().lastCheckinAt == request.time &&
+              isValidYmd(incoming().lastCheckinDate) &&
+              incoming().bonusPoints == streakReward(incoming().streakCount) &&
+              (
+                !rewardUserExists(uid) ? (
+                  incoming().streakCount == 1
+                ) : (
+                  (!('lastCheckinDate' in rewardUserData(uid)) || incoming().lastCheckinDate > rewardUserData(uid).lastCheckinDate) &&
+                  (!('lastCheckinAt' in rewardUserData(uid)) || request.time >= rewardUserData(uid).lastCheckinAt + duration.value(20, 'h')) &&
+                  (
+                    !('streakCount' in rewardUserData(uid))
+                      ? incoming().streakCount == 1
+                      : incoming().streakCount == ((int(rewardUserData(uid).streakCount) % 7) + 1)
+                  )
+                )
+              )
+            ) ||
+            // First rewarded ad stored in rewards/summary
+            (
+              incoming().keys().hasAll(['uid', 'bonusPoints', 'adRewardsDate', 'adRewardsCount', 'lastAdRewardAt', 'updatedAt']) &&
+              incoming().keys().hasOnly(['uid', 'bonusPoints', 'adRewardsDate', 'adRewardsCount', 'lastAdRewardAt', 'updatedAt']) &&
+              incoming().lastAdRewardAt == request.time &&
+              isValidYmd(incoming().adRewardsDate) &&
+              incoming().bonusPoints == 25 &&
+              (
+                !rewardUserExists(uid) ? (
+                  incoming().adRewardsCount == 1
+                ) : (
+                  (!('lastAdRewardAt' in rewardUserData(uid)) || request.time >= rewardUserData(uid).lastAdRewardAt + duration.value(12, 's')) &&
+                  (
+                    (
+                      (!('adRewardsDate' in rewardUserData(uid)) || incoming().adRewardsDate > rewardUserData(uid).adRewardsDate) &&
+                      incoming().adRewardsCount == 1
+                    ) || (
+                      ('adRewardsDate' in rewardUserData(uid)) &&
+                      rewardUserData(uid).adRewardsDate == incoming().adRewardsDate &&
+                      ('adRewardsCount' in rewardUserData(uid)) &&
+                      int(rewardUserData(uid).adRewardsCount) < 5 &&
+                      incoming().adRewardsCount == int(rewardUserData(uid).adRewardsCount) + 1
+                    )
+                  )
+                )
+              )
+            ) ||
+            // First watch-time reward stored in rewards/summary
+            (
+              incoming().keys().hasAll(['uid', 'bonusPoints', 'lastWatchRewardAt', 'updatedAt']) &&
+              incoming().keys().hasOnly(['uid', 'bonusPoints', 'lastWatchRewardAt', 'updatedAt']) &&
+              incoming().lastWatchRewardAt == request.time &&
+              incoming().bonusPoints == 10 &&
+              (
+                !rewardUserExists(uid) ||
+                !('lastWatchRewardAt' in rewardUserData(uid)) ||
+                request.time >= rewardUserData(uid).lastWatchRewardAt + duration.value(15, 'm')
+              )
+            )
+          );
+        allow update: if isVerifiedUser() &&
+          isValidId(uid) &&
+          docId == 'summary' &&
+          isOwner(uid) &&
+          isValidRewardSummary(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time && (
+            // Daily check-in reward
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['bonusPoints', 'streakCount', 'lastCheckinDate', 'lastCheckinAt', 'updatedAt']) &&
+              incoming().lastCheckinAt == request.time &&
+              isValidYmd(incoming().lastCheckinDate) &&
+              incoming().bonusPoints == existing().bonusPoints + streakReward(incoming().streakCount) &&
+              (!('lastCheckinDate' in existing()) || incoming().lastCheckinDate > existing().lastCheckinDate) &&
+              (!('lastCheckinAt' in existing()) || request.time >= existing().lastCheckinAt + duration.value(20, 'h')) &&
+              (
+                !rewardUserExists(uid) || (
+                  (!('lastCheckinDate' in rewardUserData(uid)) || incoming().lastCheckinDate > rewardUserData(uid).lastCheckinDate) &&
+                  (!('lastCheckinAt' in rewardUserData(uid)) || request.time >= rewardUserData(uid).lastCheckinAt + duration.value(20, 'h'))
+                )
+              ) &&
+              (
+                ('streakCount' in existing())
+                  ? incoming().streakCount == ((existing().streakCount % 7) + 1)
+                  : (
+                    (!rewardUserExists(uid) || !('streakCount' in rewardUserData(uid)))
+                      ? incoming().streakCount == 1
+                      : incoming().streakCount == ((int(rewardUserData(uid).streakCount) % 7) + 1)
+                  )
+              )
+            ) ||
+            // Rewarded ad (+25 pts, max 5/day, >=12s cooldown)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['bonusPoints', 'adRewardsDate', 'adRewardsCount', 'lastAdRewardAt', 'updatedAt']) &&
+              incoming().lastAdRewardAt == request.time &&
+              isValidYmd(incoming().adRewardsDate) &&
+              incoming().bonusPoints == existing().bonusPoints + 25 &&
+              (!('lastAdRewardAt' in existing()) || request.time >= existing().lastAdRewardAt + duration.value(12, 's')) &&
+              (
+                !rewardUserExists(uid) ||
+                !('lastAdRewardAt' in rewardUserData(uid)) ||
+                request.time >= rewardUserData(uid).lastAdRewardAt + duration.value(12, 's')
+              ) &&
+              (
+                (
+                  (!('adRewardsDate' in existing()) || incoming().adRewardsDate > existing().adRewardsDate) &&
+                  incoming().adRewardsCount == 1 &&
+                  (
+                    !rewardUserExists(uid) ||
+                    !('adRewardsDate' in rewardUserData(uid)) ||
+                    incoming().adRewardsDate > rewardUserData(uid).adRewardsDate
+                  )
+                ) || (
+                  ('adRewardsDate' in existing()) &&
+                  existing().adRewardsDate == incoming().adRewardsDate &&
+                  ('adRewardsCount' in existing()) &&
+                  existing().adRewardsCount < 5 &&
+                  incoming().adRewardsCount == existing().adRewardsCount + 1
+                )
+              )
+            ) ||
+            // Watch time reward (+10 pts, >=15m cooldown)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['bonusPoints', 'lastWatchRewardAt', 'updatedAt']) &&
+              incoming().lastWatchRewardAt == request.time &&
+              incoming().bonusPoints == existing().bonusPoints + 10 &&
+              (!('lastWatchRewardAt' in existing()) || request.time >= existing().lastWatchRewardAt + duration.value(15, 'm')) &&
+              (
+                !rewardUserExists(uid) ||
+                !('lastWatchRewardAt' in rewardUserData(uid)) ||
+                request.time >= rewardUserData(uid).lastWatchRewardAt + duration.value(15, 'm')
+              )
+            )
+          );
+        allow delete: if isValidId(uid) && docId == 'summary' && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /publicProfiles/{uid} (Zero-PII Public Searchable Profiles)
+    // ------------------------------------------------------------------
+    match /publicProfiles/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().publicCode == existing().publicCode &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'displayNameLower', 'color', 'avatarUrl', 'bio',
+          'equippedFrame', 'equippedBanner', 'equippedTitle', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // /friendships/{friendshipId} (Friend Requests & Accepted Pairs)
+    // ------------------------------------------------------------------
+    match /friendships/{friendshipId} {
+      allow get: if isSignedIn() && isValidId(friendshipId) && (
+        isAdmin() ||
+        friendshipId.matches('^' + request.auth.uid + '_.*') ||
+        friendshipId.matches('.*_' + request.auth.uid + '$')
+      );
+      allow list: if isSignedIn() && request.auth.uid in resource.data.users;
+      allow create: if isVerifiedUser() &&
+        isValidId(friendshipId) &&
+        isValidFriendship(incoming()) &&
+        incoming().id == friendshipId &&
+        friendshipId == incoming().users[0] + '_' + incoming().users[1] &&
+        incoming().requesterUid == request.auth.uid &&
+        incoming().requesterUid in incoming().users &&
+        incoming().recipientUid in incoming().users &&
+        incoming().status == 'pending' &&
+        incoming().lastMessageText == '' &&
+        incoming().lastMessageSenderUid == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/publicProfiles/$(incoming().recipientUid));
+      allow update: if isVerifiedUser() &&
+        isValidId(friendshipId) &&
+        isValidFriendship(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().users == existing().users &&
+        incoming().requesterUid == existing().requesterUid &&
+        incoming().recipientUid == existing().recipientUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Recipient accepts pending request
+          (
+            existing().recipientUid == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'accepted' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action 2: Accepted friend updates latest message preview
+          (
+            existing().status == 'accepted' &&
+            request.auth.uid in existing().users &&
+            incoming().status == 'accepted' &&
+            incoming().lastMessageSenderUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'lastMessageSenderUid', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(friendshipId) &&
+        request.auth.uid in existing().users;
+
+      // /friendships/{friendshipId}/messages/{messageId}
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+          isValidId(friendshipId) &&
+          isValidId(messageId) && (
+            isAdmin() ||
+            isAcceptedFriend(friendshipId)
+          );
+        allow list: if isSignedIn() && (
+          isAdmin() ||
+          isAcceptedFriend(friendshipId)
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(friendshipId) &&
+          isValidId(messageId) &&
+          isValidFriendMessage(incoming()) &&
+          incoming().id == messageId &&
+          incoming().friendshipId == friendshipId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isAcceptedFriend(friendshipId) &&
+          (
+            !('animeId' in incoming()) ||
+            exists(/databases/$(database)/documents/animes/$(incoming().animeId))
+          );
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(friendshipId) &&
+          isValidId(messageId) && (
+            isModerator() ||
+            (existing().senderUid == request.auth.uid && isAcceptedFriend(friendshipId))
+          );
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /animes/{animeId} (Public Catalog — Zero PII)
+    // ------------------------------------------------------------------
+    match /animes/{animeId} {
+      allow get: if isValidId(animeId);
+      allow list: if true;
+      allow create: if isUploader() &&
+        isValidId(animeId) &&
+        isValidAnime(incoming()) &&
+        incoming().id == animeId &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isUploader() &&
+        isValidId(animeId) &&
+        isValidAnime(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'genre', 'type', 'year', 'coverUrl', 'bannerUrl',
+          'synopsis', 'status', 'featured', 'episodesCount', 'hasLocalEpisodes', 'updatedAt'
+        ]);
+      allow delete: if isUploader() && isValidId(animeId);
+
+      // /animes/{animeId}/episodes/{episodeId}
+      match /episodes/{episodeId} {
+        allow get: if isValidId(animeId) && isValidId(episodeId);
+        allow list: if true;
+        allow create: if isUploader() &&
+          isValidId(animeId) && isValidId(episodeId) &&
+          isValidEpisode(incoming()) &&
+          incoming().id == episodeId &&
+          incoming().animeId == animeId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/animes/$(animeId));
+        allow update: if isUploader() &&
+          isValidId(animeId) && isValidId(episodeId) &&
+          isValidEpisode(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().animeId == existing().animeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'number', 'title', 'url', 'isLocal', 'durationLabel', 'audio', 'updatedAt'
+          ]);
+        allow delete: if isUploader() && isValidId(animeId) && isValidId(episodeId);
+      }
+
+      // /animes/{animeId}/comments/{commentId}
+      match /comments/{commentId} {
+        allow get: if isValidId(animeId) && isValidId(commentId);
+        allow list: if true;
+        allow create: if isVerifiedUser() &&
+          isValidId(animeId) && isValidId(commentId) &&
+          isValidComment(incoming()) &&
+          incoming().id == commentId &&
+          incoming().animeId == animeId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/animes/$(animeId));
+        allow update: if false;
+        allow delete: if isValidId(animeId) && isValidId(commentId) && (
+          isModerator() || (isSignedIn() && existing().authorUid == request.auth.uid)
+        );
+      }
+
+      // /animes/{animeId}/ratings/{userId}
+      match /ratings/{userId} {
+        allow get: if isValidId(animeId) && isValidId(userId);
+        allow list: if true;
+        allow create: if isVerifiedUser() &&
+          isValidId(animeId) && isValidId(userId) &&
+          isOwner(userId) &&
+          isValidRating(incoming()) &&
+          incoming().animeId == animeId &&
+          incoming().userId == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/animes/$(animeId));
+        allow update: if isVerifiedUser() &&
+          isValidId(animeId) && isValidId(userId) &&
+          isOwner(userId) &&
+          isValidRating(incoming()) &&
+          incoming().animeId == existing().animeId &&
+          incoming().userId == existing().userId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['value', 'updatedAt']);
+        allow delete: if isValidId(animeId) && isValidId(userId) && (isOwner(userId) || isModerator());
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /top100/{requestId} (Community Anime Request Ranking)
+    // ------------------------------------------------------------------
+    match /top100/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidTop100Request(incoming()) &&
+        incoming().id == requestId &&
+        incoming().requestedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().points == 200 &&
+            incoming().status == 'pendente' &&
+            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.points ==
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.points - 200
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidTop100Request(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().requestedByUid == existing().requestedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'genre', 'points', 'status', 'updatedAt'])) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['points', 'updatedAt']) &&
+            incoming().points > existing().points &&
+            incoming().points <= existing().points + 5000 &&
+            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.points ==
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.points - (incoming().points - existing().points)
+          )
+        );
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // ------------------------------------------------------------------
+    // /animeStats/{animeId} (Public View Counters)
+    // ------------------------------------------------------------------
+    match /animeStats/{animeId} {
+      allow get: if isValidId(animeId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(animeId) &&
+        isValidAnimeStats(incoming()) &&
+        incoming().animeId == animeId &&
+        incoming().views == 1 &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/animes/$(animeId));
+      allow update: if isVerifiedUser() &&
+        isValidId(animeId) &&
+        isValidAnimeStats(incoming()) &&
+        incoming().animeId == existing().animeId &&
+        incoming().updatedAt == request.time &&
+        incoming().views == existing().views + 1 &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(animeId);
+    }
+
+    // ------------------------------------------------------------------
+    // /latestEpisodes/{episodeId} (Public Recent Episodes Feed)
+    // ------------------------------------------------------------------
+    match /latestEpisodes/{episodeId} {
+      allow get: if isValidId(episodeId);
+      allow list: if true;
+      allow create: if isUploader() &&
+        isValidId(episodeId) &&
+        isValidLatestEpisode(incoming()) &&
+        incoming().id == episodeId &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/animes/$(incoming().animeId));
+      allow update: if isUploader() &&
+        isValidId(episodeId) &&
+        isValidLatestEpisode(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().animeId == existing().animeId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'animeTitle', 'animeCoverUrl', 'animeBannerUrl',
+          'animeGenre', 'animeType', 'number', 'title', 'durationLabel', 'updatedAt'
+        ]);
+      allow delete: if isUploader() && isValidId(episodeId);
+    }
+
+    // ------------------------------------------------------------------
+    // /reports/{reportId} (Moderation Reports — Admin & Moderators)
+    // ------------------------------------------------------------------
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isModerator();
+      allow list: if isModerator();
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().id == reportId &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().targetUid != request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time && (
+          (incoming().targetType == 'user') ||
+          (
+            incoming().targetType == 'comment' &&
+            isValidId(incoming().contextId) &&
+            exists(/databases/$(database)/documents/animes/$(incoming().contextId))
+          ) ||
+          (
+            incoming().targetType == 'message' &&
+            isValidId(incoming().contextId) &&
+            exists(/databases/$(database)/documents/friendships/$(incoming().contextId)) &&
+            request.auth.uid in get(/databases/$(database)/documents/friendships/$(incoming().contextId)).data.users
+          )
+        );
+      allow update: if isModerator() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().reporterUid == existing().reporterUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /monthlyRankings/{monthKey}/entries/{uid} (Monthly Earned Points — Zero PII)
+    // ------------------------------------------------------------------
+    match /monthlyRankings/{monthKey}/entries/{uid} {
+      allow get: if isValidMonthKey(monthKey) && isValidId(uid);
+      allow list: if isValidMonthKey(monthKey);
+      allow create: if isVerifiedUser() &&
+        isValidMonthKey(monthKey) &&
+        monthKey == serverMonthKey() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidMonthlyRankingEntry(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().monthKey == monthKey &&
+        incoming().updatedAt == request.time &&
+        getAfter(/databases/$(database)/documents/users/$(uid)).data.monthlyPointsMonth == monthKey &&
+        incoming().points == getAfter(/databases/$(database)/documents/users/$(uid)).data.monthlyPoints &&
+        isRankingVisible(getAfter(/databases/$(database)/documents/users/$(uid)).data) &&
+        validRankingIdentityForUser(incoming(), getAfter(/databases/$(database)/documents/users/$(uid)).data);
+      allow update: if isVerifiedUser() &&
+        isValidMonthKey(monthKey) &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidMonthlyRankingEntry(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().monthKey == existing().monthKey &&
+        incoming().updatedAt == request.time &&
+        validRankingIdentityForUser(incoming(), getAfter(/databases/$(database)/documents/users/$(uid)).data) && (
+          (
+            monthKey == serverMonthKey() &&
+            getAfter(/databases/$(database)/documents/users/$(uid)).data.monthlyPointsMonth == monthKey &&
+            incoming().points == getAfter(/databases/$(database)/documents/users/$(uid)).data.monthlyPoints &&
+            isRankingVisible(getAfter(/databases/$(database)/documents/users/$(uid)).data)
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'publicCode', 'color', 'avatarUrl',
+            'equippedFrame', 'equippedTitle', 'anonymous', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidMonthKey(monthKey) && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // /watchedRankings/{uid} (Animes Watched >=20m — Zero PII)
+    // ------------------------------------------------------------------
+    match /watchedRankings/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidWatchedRankingEntry(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        ('watchedCount' in getAfter(/databases/$(database)/documents/users/$(uid)).data) &&
+        incoming().watchedCount == getAfter(/databases/$(database)/documents/users/$(uid)).data.watchedCount &&
+        isRankingVisible(getAfter(/databases/$(database)/documents/users/$(uid)).data) &&
+        validRankingIdentityForUser(incoming(), getAfter(/databases/$(database)/documents/users/$(uid)).data);
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidWatchedRankingEntry(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        validRankingIdentityForUser(incoming(), getAfter(/databases/$(database)/documents/users/$(uid)).data) && (
+          (
+            ('watchedCount' in getAfter(/databases/$(database)/documents/users/$(uid)).data) &&
+            incoming().watchedCount == getAfter(/databases/$(database)/documents/users/$(uid)).data.watchedCount &&
+            isRankingVisible(getAfter(/databases/$(database)/documents/users/$(uid)).data)
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'publicCode', 'color', 'avatarUrl',
+            'equippedFrame', 'equippedTitle', 'anonymous', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+  }
+}

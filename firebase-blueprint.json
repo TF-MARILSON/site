@@ -1,0 +1,1157 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Registro confiável de administradores do AniStream.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "UploaderRole": {
+      "title": "UploaderRole",
+      "description": "Registro confiável de uploaders autorizados a publicar animes e episódios.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "publicCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "publicCode", "grantedBy", "createdAt"]
+    },
+    "ModeratorRole": {
+      "title": "ModeratorRole",
+      "description": "Registro confiável de ajudantes de moderação autorizados a analisar denúncias e remover mensagens, comentários e avaliações impróprias.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "publicCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "publicCode", "grantedBy", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Perfil privado do usuário com saldo de pontos, itens comprados e listas pessoais.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "publicCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "points": {
+          "type": "integer"
+        },
+        "ownedItems": {
+          "type": "array"
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedBanner": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedTitle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "favorites": {
+          "type": "array"
+        },
+        "watchLater": {
+          "type": "array"
+        },
+        "blockedUids": {
+          "type": "array"
+        },
+        "streakCount": {
+          "type": "integer"
+        },
+        "lastCheckinDate": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "lastCheckinAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastWatchRewardAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adRewardsDate": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "adRewardsCount": {
+          "type": "integer"
+        },
+        "lastAdRewardAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adWindowStartedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "hideFromRanking": {
+          "type": "boolean"
+        },
+        "anonymousInRanking": {
+          "type": "boolean"
+        },
+        "monthlyPointsMonth": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "monthlyPoints": {
+          "type": "integer"
+        },
+        "watchedCount": {
+          "type": "integer"
+        },
+        "lastWatchedAnimeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "publicCode",
+        "color",
+        "avatarUrl",
+        "bio",
+        "points",
+        "ownedItems",
+        "equippedFrame",
+        "equippedBanner",
+        "equippedTitle",
+        "favorites",
+        "watchLater",
+        "streakCount",
+        "lastCheckinDate",
+        "lastWatchRewardAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Perfil público sem dados pessoais (PII) usado para busca por nome ou ID público.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "displayNameLower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "publicCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedBanner": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedTitle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "displayNameLower",
+        "publicCode",
+        "color",
+        "avatarUrl",
+        "bio",
+        "equippedFrame",
+        "equippedBanner",
+        "equippedTitle",
+        "updatedAt"
+      ]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Relação de amizade ou pedido pendente entre dois usuários.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "users": {
+          "type": "array"
+        },
+        "requesterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted"]
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastMessageSenderUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "users",
+        "requesterUid",
+        "recipientUid",
+        "status",
+        "lastMessageText",
+        "lastMessageSenderUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendMessage": {
+      "title": "FriendMessage",
+      "description": "Mensagem direta em tempo real entre dois amigos aceitos, com suporte opcional a recomendação de anime.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendshipId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "animeCoverUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "animeGenre": {
+          "type": "string",
+          "enum": ["Ação", "Fantasia", "Sci-Fi", "Aventura", "Drama", "Comédia"]
+        },
+        "animeType": {
+          "type": "string",
+          "enum": ["Legendado", "Dublado", "Dub/Leg"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "friendshipId",
+        "senderUid",
+        "text",
+        "createdAt"
+      ]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "Progresso salvo do último episódio assistido de um anime.",
+      "type": "object",
+      "properties": {
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "episodeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "episodeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "episodeNumber": {
+          "type": "integer"
+        },
+        "progressSeconds": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "watchedSeconds": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "animeId",
+        "animeTitle",
+        "coverUrl",
+        "episodeId",
+        "episodeTitle",
+        "episodeNumber",
+        "progressSeconds",
+        "durationSeconds",
+        "updatedAt"
+      ]
+    },
+    "Anime": {
+      "title": "Anime",
+      "description": "Título público no catálogo de animes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "genre": {
+          "type": "string",
+          "enum": ["Ação", "Fantasia", "Sci-Fi", "Aventura", "Drama", "Comédia"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Legendado", "Dublado", "Dub/Leg"]
+        },
+        "year": {
+          "type": "integer"
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "bannerUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "synopsis": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Em Exibição", "Completo", "Em Breve"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "episodesCount": {
+          "type": "integer"
+        },
+        "hasLocalEpisodes": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "genre",
+        "type",
+        "year",
+        "coverUrl",
+        "bannerUrl",
+        "synopsis",
+        "status",
+        "featured",
+        "episodesCount",
+        "hasLocalEpisodes",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Episódio pertencente a um anime.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "isLocal": {
+          "type": "boolean"
+        },
+        "durationLabel": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "audio": {
+          "type": "string",
+          "enum": ["Legendado", "Dublado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "animeId",
+        "number",
+        "title",
+        "url",
+        "isLocal",
+        "durationLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comentário público de um usuário em um anime.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "authorColor": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "authorTitleLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "authorTitleCss": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "spoiler": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "animeId",
+        "authorUid",
+        "authorName",
+        "authorColor",
+        "authorAvatarUrl",
+        "authorTitleLabel",
+        "authorTitleCss",
+        "text",
+        "spoiler",
+        "createdAt"
+      ]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "Avaliação de 1 a 5 estrelas por usuário em um anime.",
+      "type": "object",
+      "properties": {
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["animeId", "userId", "value", "updatedAt"]
+    },
+    "Top100Request": {
+      "title": "Top100Request",
+      "description": "Pedido de anime da comunidade no ranking Top 100.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "genre": {
+          "type": "string",
+          "enum": ["Ação", "Fantasia", "Sci-Fi", "Aventura", "Drama", "Comédia"]
+        },
+        "requestedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requestedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "points": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendente", "em_breve", "adicionado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "genre",
+        "requestedByUid",
+        "requestedByName",
+        "points",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnimeStats": {
+      "title": "AnimeStats",
+      "description": "Contador público de visualizações por anime.",
+      "type": "object",
+      "properties": {
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "views": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["animeId", "views", "updatedAt"]
+    },
+    "LatestEpisode": {
+      "title": "LatestEpisode",
+      "description": "Espelho compacto dos episódios publicados recentemente para exibição na Home.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "animeCoverUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "animeBannerUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "animeGenre": {
+          "type": "string",
+          "enum": ["Ação", "Fantasia", "Sci-Fi", "Aventura", "Drama", "Comédia"]
+        },
+        "animeType": {
+          "type": "string",
+          "enum": ["Legendado", "Dublado", "Dub/Leg"]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "durationLabel": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "animeId",
+        "animeTitle",
+        "animeCoverUrl",
+        "animeBannerUrl",
+        "animeGenre",
+        "animeType",
+        "number",
+        "title",
+        "durationLabel",
+        "updatedAt"
+      ]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Denúncia enviada por usuários sobre comentários, perfis ou mensagens.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["comment", "user", "message"]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contextId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "reporterUid",
+        "reporterName",
+        "targetType",
+        "targetId",
+        "targetUid",
+        "contextId",
+        "reason",
+        "details",
+        "status",
+        "createdAt"
+      ]
+    },
+    "WatchedAnimeEntry": {
+      "title": "WatchedAnimeEntry",
+      "description": "Registro único comprovando que o usuário assistiu pelo menos 20 minutos (1200s) de um anime.",
+      "type": "object",
+      "properties": {
+        "animeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "watchedSeconds": {
+          "type": "integer"
+        },
+        "countedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["animeId", "watchedSeconds", "countedAt"]
+    },
+    "MonthlyRankingEntry": {
+      "title": "MonthlyRankingEntry",
+      "description": "Entrada pública (zero-PII) de pontos ganhos durante um mês específico.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "publicCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedTitle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "points": {
+          "type": "integer"
+        },
+        "anonymous": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "monthKey",
+        "displayName",
+        "publicCode",
+        "color",
+        "avatarUrl",
+        "equippedFrame",
+        "equippedTitle",
+        "points",
+        "updatedAt"
+      ]
+    },
+    "WatchedRankingEntry": {
+      "title": "WatchedRankingEntry",
+      "description": "Entrada pública (zero-PII) de animes vistos com pelo menos 20 minutos reproduzidos.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "publicCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedTitle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "watchedCount": {
+          "type": "integer"
+        },
+        "anonymous": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "publicCode",
+        "color",
+        "avatarUrl",
+        "equippedFrame",
+        "equippedTitle",
+        "watchedCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "AdminRole" },
+      "description": "Administradores autorizados."
+    },
+    "/uploaders/{uid}": {
+      "schema": { "$ref": "UploaderRole" },
+      "description": "Uploaders autorizados pelo administrador."
+    },
+    "/moderators/{uid}": {
+      "schema": { "$ref": "ModeratorRole" },
+      "description": "Ajudantes de moderação autorizados pelo administrador."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "UserAccount" },
+      "description": "Perfis privados dos usuários (PII isolada)."
+    },
+    "/users/{uid}/history/{animeId}": {
+      "schema": { "$ref": "WatchHistoryEntry" },
+      "description": "Histórico de reprodução sincronizado por anime."
+    },
+    "/publicProfiles/{uid}": {
+      "schema": { "$ref": "PublicProfile" },
+      "description": "Perfis públicos pesquisáveis por nome ou ID público (sem PII)."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "Friendship" },
+      "description": "Amizades e pedidos pendentes entre dois usuários."
+    },
+    "/friendships/{friendshipId}/messages/{messageId}": {
+      "schema": { "$ref": "FriendMessage" },
+      "description": "Mensagens diretas em tempo real entre amigos aceitos."
+    },
+    "/animes/{animeId}": {
+      "schema": { "$ref": "Anime" },
+      "description": "Catálogo global de animes."
+    },
+    "/animes/{animeId}/episodes/{episodeId}": {
+      "schema": { "$ref": "Episode" },
+      "description": "Episódios de um anime."
+    },
+    "/animes/{animeId}/comments/{commentId}": {
+      "schema": { "$ref": "Comment" },
+      "description": "Comentários públicos de um anime."
+    },
+    "/animes/{animeId}/ratings/{userId}": {
+      "schema": { "$ref": "Rating" },
+      "description": "Avaliações de 1 a 5 estrelas por usuário."
+    },
+    "/top100/{requestId}": {
+      "schema": { "$ref": "Top100Request" },
+      "description": "Ranking comunitário Top 100 de pedidos de animes."
+    },
+    "/animeStats/{animeId}": {
+      "schema": { "$ref": "AnimeStats" },
+      "description": "Contador público de visualizações por anime."
+    },
+    "/latestEpisodes/{episodeId}": {
+      "schema": { "$ref": "LatestEpisode" },
+      "description": "Feed compacto dos episódios publicados recentemente."
+    },
+    "/users/{uid}/watched/{animeId}": {
+      "schema": { "$ref": "WatchedAnimeEntry" },
+      "description": "Registro único de animes assistidos por pelo menos 20 minutos."
+    },
+    "/monthlyRankings/{monthKey}/entries/{uid}": {
+      "schema": { "$ref": "MonthlyRankingEntry" },
+      "description": "Ranking mensal de pontos ganhos no mês (zero-PII)."
+    },
+    "/watchedRankings/{uid}": {
+      "schema": { "$ref": "WatchedRankingEntry" },
+      "description": "Ranking público de animes vistos com pelo menos 20 minutos (zero-PII)."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "ModerationReport" },
+      "description": "Fila de denúncias de moderação visível apenas para administradores."
+    }
+  }
+}
